@@ -1,0 +1,22 @@
+id: wmbus_efr32_rescue
+label: wM-Bus EFR32 rescue (escape hatch and watchdog)
+package: wmbus_efr32
+category: wM-Bus EFR32
+quality: experimental
+description: >
+  Escape hatch into the Gecko bootloader on host-driven pins
+  (BOARD_RESCUE_PINS in board_config.h) and a watchdog fed from the main
+  loop, so that an image which starts and then hangs can still be replaced
+  without SWD. rescue.c comes from common/ and is listed in the
+  application's sources; main() calls rescue_early() before
+  sl_system_init().
+provides:
+  - name: wmbus_efr32_rescue
+requires:
+  - name: emlib_cmu
+  - name: emlib_gpio
+  - name: emlib_rmu
+  - name: emlib_system
+  - name: emlib_wdog
+  - name: sleeptimer
+  - name: bootloader_interface

@@ -1,0 +1,184 @@
+# Reference build: Gecko SDK 4.4.6 "RAIL - SoC Wireless M-bus Collector"
+# (app/flex/example/rail/rail_soc_wmbus_collector) for Series 1 Z-Wave parts.
+#
+# Differences from the SDK sample's .slcp:
+#   - wmbus_efr32_rail_stack (slc/wmbus_efr32) satisfies rail_lib's
+#     wireless_stack requirement on device_no_rail_api parts (ZGM130S, ZG14);
+#   - no simple_led (no known LED); the sample's LED calls compile to nothing;
+#   - iostream_usart "vcom" as the UART, with pins from the board layer;
+#   - bootloader_interface (with application properties), so BOOTLOADER works and the
+#     Gecko bootloader accepts the image;
+#   - main.c adds a banner, the CTUNE report and line commands;
+#   - the SDK's 868 MHz collector PHY for the die is added as a config file,
+#     because radio_config_wmbus_collector skips it on module parts;
+#   - bare metal only (no RTOS variants), no EFF / SDID 220 settings.
+project_name: wmbus_collector
+label: wM-Bus EFR32 - stock SDK collector
+package: Flex
+description: Stock Gecko SDK wM-Bus collector, built for the board layer's target.
+category: RAIL Examples
+quality: experimental
+
+sdk_extension:
+  - id: wmbus_efr32
+    version: 0.1.0
+
+component:
+  - id: sl_system
+  - id: device_init
+  - id: sl_simple_rail_stub
+  - id: rail_util_init
+    instance:
+      - inst0
+  - id: rail_util_recommended
+  - id: radio_config_wmbus_collector
+  - id: app_log
+  - id: app_assert
+  - id: power_manager
+  - id: printf
+  - id: iostream_usart
+    instance:
+      - vcom
+  - id: iostream_retarget_stdio
+  - id: simple_rail_assistance
+  - id: sl_wmbus_support
+  - id: mpu
+  - id: restrictions_profile_wmbus
+  - id: bootloader_interface
+  - id: wmbus_efr32_rescue
+    from: wmbus_efr32
+  - id: udelay
+  - id: wmbus_efr32_rail_stack
+    from: wmbus_efr32
+  - id: wmbus_efr32_board_rf
+    from: wmbus_efr32
+
+requires:
+  - name: a_radio_config
+  - name: sl_flex_rail_config
+  - name: sl_flex_rail_channel_selector
+
+include:
+  - path: .
+    file_list:
+      - path: app_init.h
+      - path: app_process.h
+      - path: board.h
+      - path: board_rf.h
+      - path: ctune.h
+      - path: cmd.h
+      - path: rescue.h
+      - path: zwave_btl.h
+
+source:
+  - path: main.c
+  - path: app_init.c
+  - path: app_process.c
+  - path: ctune.c
+  - path: cmd.c
+  - path: rescue.c
+  - path: zwave_btl.c
+  - path: board_rf.c
+
+config_file:
+  # Copied in by app.conf from the SDK, for the board's SDID.
+  # Module parts (ZGM130S): radio_config_wmbus_collector has no file for
+  # them, so this is the project's own radio configuration.
+  - path: radio_settings.radioconf
+    directory: rail
+    file_id: radio_configuration_settings
+    condition: [device_is_module]
+  # SoCs (EFR32ZG14): replaces the component's copy of the same file.
+  - path: radio_settings.radioconf
+    directory: rail
+    override:
+      component: radio_config_wmbus_collector
+      file_id: radio_configuration_settings
+    unless: [device_is_module]
+
+configuration:
+  - name: SL_STACK_SIZE
+    value: "4096"
+  - name: SL_HEAP_SIZE
+    value: "2048"
+  # RAIL init, as in the SDK sample
+  - name: SL_RAIL_UTIL_INIT_INIT_COMPLETE_CALLBACK_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_RADIO_CONFIG_SUPPORT_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_PROTOCOLS_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_PROTOCOL_INST0_DEFAULT
+    value: "SL_RAIL_UTIL_PROTOCOL_PROPRIETARY"
+  - name: SL_RAIL_UTIL_INIT_CALIBRATIONS_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_CALIBRATION_TEMPERATURE_NOTIFY_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_CALIBRATION_ONETIME_NOTIFY_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_TRANSITIONS_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_TRANSITION_INST0_RX_SUCCESS
+    value: "RAIL_RF_STATE_RX"
+  - name: SL_RAIL_UTIL_INIT_TRANSITION_INST0_RX_ERROR
+    value: "RAIL_RF_STATE_RX"
+  - name: SL_RAIL_UTIL_INIT_DATA_FORMATS_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENTS_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_PREAMBLE_LOST_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_PACKET_RECEIVED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_ADDRESS_FILTERED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_FRAME_ERROR_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_PACKET_ABORTED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_TX_PACKET_SENT_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_TX_ABORTED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_TX_BLOCKED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_FIFO_OVERFLOW_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_TX_UNDERFLOW_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_TX_CHANNEL_BUSY_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_TX_SCHEDULED_RX_TX_STARTED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_SCHEDULED_RX_MISSED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_TX_SCHEDULED_TX_MISSED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_CONFIG_UNSCHEDULED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_CONFIG_SCHEDULED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_SCHEDULER_STATUS_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_CAL_NEEDED_INST0_ENABLE
+    value: "1"
+  - name: SL_MBEDTLS_HARDWARE_ACCELERATION_ENABLED
+    value: "0"
+    unless:
+      - "device_has_crypto"
+  - name: SL_BOARD_ENABLE_VCOM
+    value: "1"
+  - name: SL_IOSTREAM_USART_VCOM_CONVERT_BY_DEFAULT_LF_TO_CRLF
+    value: "(0)"
+  - name: SL_IOSTREAM_USART_VCOM_FLOW_CONTROL_TYPE
+    value: "usartHwFlowControlNone"
+  - name: APP_LOG_PREFIX_ENABLE
+    value: "0"
+  # The SDK sample picks this from the board's band; we have no board
+  # component, and every target is EU 868 MHz.
+  - name: SL_WMBUS_TYPE
+    value: "WMBUS_MODE_T_METER"
+
+toolchain_settings:
+  - option: optimize
+    value: debug

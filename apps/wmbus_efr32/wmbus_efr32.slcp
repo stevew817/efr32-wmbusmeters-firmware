@@ -1,0 +1,164 @@
+# wmbus-efr32 firmware: C1 + T1 on one software-framed PHY, S1 on a second,
+# TX on a third; protocol v2 over the board's UART (docs/protocol.md).
+project_name: wmbus_efr32
+label: wM-Bus EFR32 receiver
+package: Flex
+description: C1+T1 wireless M-Bus receiver for wmbusmeters (protocol v2).
+category: RAIL Examples
+quality: experimental
+
+sdk_extension:
+  - id: wmbus_efr32
+    version: 0.1.0
+
+component:
+  - id: sl_system
+  - id: device_init
+  - id: rail_util_init
+    instance:
+      - inst0
+  - id: rail_util_recommended
+  # Provides the a_radio_config slot; its file is replaced by ours below.
+  # radio_config_wmbus_collector is used (not the generic single-PHY one)
+  # because it ships no radioconf for module parts with or without a board
+  # component, so "device_is_module" tells which config_file form applies.
+  - id: radio_config_wmbus_collector
+  - id: power_manager
+  - id: printf
+  - id: iostream_usart
+    instance:
+      - vcom
+  - id: iostream_retarget_stdio
+  - id: bootloader_interface
+  - id: wmbus_efr32_rescue
+    from: wmbus_efr32
+  - id: udelay
+  - id: app_assert
+  - id: app_log
+  - id: wmbus_efr32_rail_stack
+    from: wmbus_efr32
+  - id: wmbus_efr32_board_rf
+    from: wmbus_efr32
+
+include:
+  - path: .
+    file_list:
+      - path: board.h
+      - path: board_rf.h
+      - path: ctune.h
+      - path: cmd.h
+      - path: rescue.h
+      - path: zwave_btl.h
+      - path: wmbus_frame.h
+      - path: wmbus_rx.h
+      - path: cul_compat.h
+      - path: wmbus_tx.h
+      - path: duty.h
+
+source:
+  - path: main.c
+  - path: app_cmd.c
+  - path: wmbus_frame.c
+  - path: wmbus_rx.c
+  - path: cul_compat.c
+  - path: wmbus_tx.c
+  - path: duty.c
+  - path: ctune.c
+  - path: cmd.c
+  - path: rescue.c
+  - path: zwave_btl.c
+  - path: board_rf.c
+
+config_file:
+  # The C/T PHY. part_family is filled in from the board at build time.
+  # Module parts (ZGM130S): radio_config_wmbus_collector has no file for
+  # them, so this is the project's own radio configuration.
+  - path: radio_settings.radioconf
+    directory: rail
+    file_id: radio_configuration_settings
+    condition: [device_is_module]
+  # SoCs (EFR32ZG14): replaces the component's own copy.
+  - path: radio_settings.radioconf
+    directory: rail
+    override:
+      component: radio_config_wmbus_collector
+      file_id: radio_configuration_settings
+    unless: [device_is_module]
+
+configuration:
+  - name: SL_STACK_SIZE
+    value: "4096"
+  - name: SL_HEAP_SIZE
+    value: "2048"
+  - name: SL_RAIL_UTIL_INIT_INIT_COMPLETE_CALLBACK_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_RADIO_CONFIG_SUPPORT_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_PROTOCOLS_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_PROTOCOL_INST0_DEFAULT
+    value: "SL_RAIL_UTIL_PROTOCOL_PROPRIETARY"
+  - name: SL_RAIL_UTIL_INIT_CALIBRATIONS_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_CALIBRATION_TEMPERATURE_NOTIFY_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_CALIBRATION_ONETIME_NOTIFY_INST0_ENABLE
+    value: "1"
+  # Back to RX after every packet, good or bad.
+  - name: SL_RAIL_UTIL_INIT_TRANSITIONS_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_TRANSITION_INST0_RX_SUCCESS
+    value: "RAIL_RF_STATE_RX"
+  - name: SL_RAIL_UTIL_INIT_TRANSITION_INST0_RX_ERROR
+    value: "RAIL_RF_STATE_RX"
+  - name: SL_RAIL_UTIL_INIT_DATA_FORMATS_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENTS_INST0_ENABLE
+    value: "1"
+  # Preamble detect holds a PHY while hopping (wmbus_rx.c).
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_PREAMBLE_DETECT_INST0_ENABLE
+    value: "1"
+  # Sync detect starts the length timer (wmbus_rx.c).
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_SYNC1_DETECT_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_PACKET_RECEIVED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_FRAME_ERROR_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_PACKET_ABORTED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_ADDRESS_FILTERED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_RX_FIFO_OVERFLOW_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_CAL_NEEDED_INST0_ENABLE
+    value: "1"
+  # Other-to-meter transmission (wmbus_tx.c). After TX the radio goes idle
+  # (TX_SUCCESS/TX_ERROR transitions keep their IDLE default) and wmbus_tx.c
+  # resumes receiving on the RX PHY.
+  - name: SL_RAIL_UTIL_INIT_EVENT_TX_PACKET_SENT_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_TX_ABORTED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_TX_BLOCKED_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_TX_UNDERFLOW_INST0_ENABLE
+    value: "1"
+  - name: SL_RAIL_UTIL_INIT_EVENT_TX_SCHEDULED_TX_MISSED_INST0_ENABLE
+    value: "1"
+  - name: SL_BOARD_ENABLE_VCOM
+    value: "1"
+  - name: SL_IOSTREAM_USART_VCOM_CONVERT_BY_DEFAULT_LF_TO_CRLF
+    value: "(0)"
+  # TX:/ARM: lines are up to ~540 characters and may arrive while a long RX:
+  # line is being printed.
+  - name: SL_IOSTREAM_USART_VCOM_RX_BUFFER_SIZE
+    value: "1024"
+  - name: SL_IOSTREAM_USART_VCOM_FLOW_CONTROL_TYPE
+    value: "usartHwFlowControlNone"
+  - name: APP_LOG_PREFIX_ENABLE
+    value: "0"
+
+toolchain_settings:
+  - option: optimize
+    value: speed

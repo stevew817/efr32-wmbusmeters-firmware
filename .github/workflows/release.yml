@@ -1,0 +1,96 @@
+# Builds wmbus_efr32 for every board that sets RELEASE_FORMAT and attaches
+# the files to a draft GitHub release, to be reviewed and published by hand.
+#
+# - Push a tag v*: draft release for that tag.
+# - Run by hand: give a tag name and the commit (or branch) to build; the tag
+#   is created when the draft is published.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. v0.2.0 (created on publish if it doesn't exist)
+        required: true
+      ref:
+        description: Commit SHA or branch to build (ignored if the tag already exists)
+        required: false
+        default: main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ref || github.ref }}
+
+      - name: Resolve tag and commit
+        run: |
+          set -eu
+          if git rev-parse -q --verify "refs/tags/$TAG^{commit}" >/dev/null; then
+            # An existing tag wins over the ref input.
+            git checkout -q "refs/tags/$TAG"
+          else
+            # Tag the commit locally, so git describe (the firmware's BUILD_ID)
+            # names the release.
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com \
+              tag -a "$TAG" -m "$TAG"
+          fi
+          SHA=$(git rev-parse HEAD)
+          ID=$(git describe --tags --always --dirty --abbrev=10)
+          [ "$ID" = "$TAG" ] || { echo "git describe gives $ID, not $TAG" >&2; exit 1; }
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+          echo "Building $TAG at $SHA"
+
+      - name: Host unit tests
+        run: make -C tests
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: docker
+          tags: wmbus-efr32-builder:gsdk-4.4.6
+          load: true
+          cache-from: type=gha,scope=builder
+
+      - name: Build wmbus_efr32
+        env:
+          SKIP_IMAGE_BUILD: 1
+        run: |
+          set -eu
+          for d in boards/*/; do
+            b=$(basename "$d")
+            if grep -q '^RELEASE_FORMAT=' "$d/board.conf"; then
+              ./build.sh wmbus_efr32 "$b"
+            fi
+          done
+
+      - name: Package
+        run: scripts/package-release.sh "$TAG" dist
+
+      - name: Draft release
+        run: |
+          set -eu
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            [ "$(gh release view "$TAG" --json isDraft -q .isDraft)" = true ] \
+              || { echo "release $TAG is already published; not touching it" >&2; exit 1; }
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --draft --target "$SHA" \
+              --title "$TAG" --generate-notes
+          fi

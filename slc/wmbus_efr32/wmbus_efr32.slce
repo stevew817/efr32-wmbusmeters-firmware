@@ -1,0 +1,11 @@
+# SLC SDK extension for efr32-wmbusmeters-firmware. build.sh mounts this folder
+# at $GSDK/extension/wmbus_efr32 inside the build container.
+id: wmbus_efr32
+label: wM-Bus EFR32 firmware components
+description: Components shared by the efr32-wmbusmeters-firmware applications.
+version: 0.1.0
+sdk:
+  id: gecko_sdk
+  version: 4.4.6
+component_path:
+  - path: component

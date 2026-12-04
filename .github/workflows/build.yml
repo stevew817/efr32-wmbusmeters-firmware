@@ -1,0 +1,62 @@
+# Builds every app for every board, and runs the host unit tests, on pull
+# requests and on pushes to main.
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host unit tests
+        run: make -C tests
+
+  firmware:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0    # git describe needs history and tags
+
+      - uses: docker/setup-buildx-action@v3
+
+      # The image downloads ~1.5 GB of pinned tools; its layers are cached.
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: docker
+          tags: wmbus-efr32-builder:gsdk-4.4.6
+          load: true
+          cache-from: type=gha,scope=builder
+          cache-to: type=gha,scope=builder,mode=max
+
+      - name: Build all apps for all boards
+        env:
+          SKIP_IMAGE_BUILD: 1
+        run: ./build.sh --all
+
+      - name: Package release files (check)
+        run: scripts/package-release.sh "$(git describe --tags --always --abbrev=10)" dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ github.sha }}
+          path: |
+            out/**/*.gbl
+            out/**/*.s37
+            out/**/*.hex
+            out/**/*.out
+            out/**/*.map
+          if-no-files-found: error

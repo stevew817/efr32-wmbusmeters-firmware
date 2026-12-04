@@ -1,0 +1,18 @@
+id: wmbus_efr32_rail_stack
+label: wM-Bus EFR32 RAIL stack
+package: wmbus_efr32
+category: wM-Bus EFR32
+quality: experimental
+description: >
+  Marks the application as a RAIL stack, the same way RAILtest
+  (rail_test_core) does. Parts such as the ZGM130S and EFR32ZG14 declare
+  device_no_rail_api, which makes rail_lib require a wireless_stack. They
+  also declare device_supports_rail_stack, which is the permission this
+  component relies on. RAIL accepts wM-Bus PHYs on these parts at run time;
+  the restriction is SLC metadata only.
+provides:
+  - name: wmbus_efr32_rail_stack
+  - name: wireless_stack
+    allow_multiple: true
+requires:
+  - name: device_supports_rail_stack

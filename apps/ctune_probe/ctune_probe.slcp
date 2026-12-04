@@ -1,0 +1,52 @@
+# Bring-up tool: CTUNE probe. No radio; prints where the factory crystal trim lives
+# and what the HFXO is running with, and accepts BOOTLOADER like every image.
+project_name: ctune_probe
+label: wM-Bus EFR32 - CTUNE probe
+package: platform
+description: Prints HFXO CTUNE sources, chip identity and EUI-64 over UART.
+category: Example
+quality: experimental
+
+sdk_extension:
+  - id: wmbus_efr32
+    version: 0.1.0
+
+component:
+  - id: sl_system
+  - id: device_init
+  # Start the HFXO even with no radio, so the applied CTUNE can be read.
+  - id: device_init_hfxo
+  - id: iostream_usart
+    instance:
+      - vcom
+  - id: iostream_retarget_stdio
+  - id: printf
+  - id: sleeptimer
+  - id: udelay
+  - id: bootloader_interface
+  - id: wmbus_efr32_rescue
+    from: wmbus_efr32
+
+include:
+  - path: .
+    file_list:
+      - path: board.h
+      - path: ctune.h
+      - path: cmd.h
+      - path: rescue.h
+      - path: zwave_btl.h
+
+source:
+  - path: main.c
+  - path: ctune.c
+  - path: cmd.c
+  - path: rescue.c
+  - path: zwave_btl.c
+
+configuration:
+  - name: SL_BOARD_ENABLE_VCOM
+    value: "1"
+  - name: SL_IOSTREAM_USART_VCOM_CONVERT_BY_DEFAULT_LF_TO_CRLF
+    value: "(0)"
+  - name: SL_IOSTREAM_USART_VCOM_FLOW_CONTROL_TYPE
+    value: "usartHwFlowControlNone"

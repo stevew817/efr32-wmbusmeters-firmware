@@ -1,0 +1,19 @@
+# Build output (./build.sh)
+/out/
+
+# Windows download markers
+*:Zone.Identifier
+
+# SWD dumps of real devices (docs/flashing.md)
+/backups/
+
+# Local files: secrets (meter keys), development history, scratch clones
+/local/
+
+# Host test binaries
+/tests/test_*
+!/tests/test_*.c
+!/tests/test_*.py
+
+# OS X metadata
+*.DS_Store

@@ -1,0 +1,22 @@
+id: wmbus_efr32_board_rf
+label: wM-Bus EFR32 board RF path
+package: wmbus_efr32
+category: wM-Bus EFR32
+quality: experimental
+description: >
+  Sets the board's RF path GPIOs (BOARD_RF_PATH_PINS in board_config.h, for
+  example the SLUSB001 SAW filter switches) as a driver_init event handler.
+  sl_system_init() runs driver_init before stack_init, where RAIL is
+  initialised, so the 868 MHz path is selected before the radio is used.
+  board_rf.c comes from common/ and is listed in the application's sources.
+provides:
+  - name: wmbus_efr32_board_rf
+requires:
+  - name: emlib_cmu
+  - name: emlib_gpio
+template_contribution:
+  - name: event_handler
+    value:
+      event: driver_init
+      include: board_rf.h
+      handler: board_rf_path_init
