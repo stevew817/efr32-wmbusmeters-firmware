@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   release:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
@@ -66,7 +66,7 @@ jobs:
           context: docker
           tags: wmbus-efr32-builder:gsdk-4.4.6
           load: true
-          cache-from: type=gha,scope=builder
+          no-cache: true
 
       - name: Build wmbus_efr32
         env:
