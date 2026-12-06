@@ -44,14 +44,15 @@ ZGM130S does not appear to have this lock.
    (`brd2705a`, `brd2600a`) take the `-with-bootloader.s37` first, and GBLs over
    USB after that ([docs/flashing.md](docs/flashing.md#series-2-development-kits)).
 3. For SLUSB001A / SLUSB7000A / UZB-7 and variants, if still running the stock
-   bootloader, grab the bootloader update from [Aeotec](https://aeotec.freshdesk.com/support/solutions/articles/6000269364-how-to-downgrade-z-stick-7-with-zwavejs-ui).
-3. Flash it like a Z-Wave firmware update:
+   bootloader, grab the bootloader update from [Aeotec](https://aeotec.freshdesk.com/support/solutions/articles/6000269364-how-to-downgrade-z-stick-7-with-zwavejs-ui)
+   and apply it (same instructions as step 4, but with the bootloader .gbl file).
+4. Flash it like a Z-Wave firmware update:
    ```bash
    npx @zwave-js/flash /dev/ttyUSB0 wmbus_efr32.gbl
    ```
    zwave-js leaves the stick in its bootloader. Replug it, or run
    `scripts/uart_flash.py /dev/ttyUSB0 run`.
-4. Check that it answers:
+5. Check that it answers:
    ```bash
    scripts/uart_flash.py /dev/ttyUSB0 probe
    ```
